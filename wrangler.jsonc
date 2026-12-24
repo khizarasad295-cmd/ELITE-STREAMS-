@@ -1,0 +1,16 @@
+{
+  "name": "elite-streams",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-19",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "STATS_KV",
+      "id": "8819b036aa184f3a87fa4b17397d2a75"
+    }
+  ]
+}
