@@ -1,4 +1,4 @@
-/**
+
  * ELITE STREAMS — Cloudflare Worker with Real Live Product Views & Orders Counter
  * Requires:
  *  - KV Namespace binding named: STATS_KV
@@ -56,32 +56,4 @@ export default {
           const rawQty = Number(item.qty);
           const qty = Number.isFinite(rawQty) ? Math.min(Math.max(Math.round(rawQty), 1), 20) : 1;
 
-          if (!id || !type || !/^[a-z0-9-]+$/i.test(id)) continue;
-          if (!stats[id]) stats[id] = { views: 0, orders: 0 };
-          stats[id][type] = (Number(stats[id][type]) || 0) + qty;
-        }
-
-        if (env.STATS_KV) {
-          await env.STATS_KV.put(STATS_KEY, JSON.stringify(stats));
-        }
-
-        return new Response(JSON.stringify({ ok: true, stats }), {
-          status: 200,
-          headers: JSON_HEADERS
-        });
-      } catch {
-        return new Response(JSON.stringify({ ok: false, error: 'Invalid request' }), {
-          status: 400,
-          headers: JSON_HEADERS
-        });
-      }
-    }
-
-    // Serve static website files (index.html, images, favicon)
-    if (env.ASSETS) {
-      return env.ASSETS.fetch(request);
-    }
-
-    return new Response('Assets binding not configured', { status: 500 });
-  }
-};
+          if (!id || !type || !/^[a-z0-9-]+$/i.test(i
