@@ -609,6 +609,12 @@
         <button type="button" data-nav="contact" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-zinc-900 hover:text-white transition">Contact</button>
       </div>
     </div>
+    <div class="w-full px-3 sm:px-5 lg:px-6 pb-8">
+      <div class="max-w-3xl rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3.5 text-xs text-slate-600 leading-relaxed">
+        <div class="font-extrabold text-slate-900 uppercase tracking-wide text-[11px] mb-1">Refund Policy</div>
+        <p>There is no refund for any item under normal circumstances. If there is a verified issue with your subscription, we will issue a refund. If there is no issue with the subscription, no refund claim of any kind will be accepted.</p>
+      </div>
+    </div>
   </footer>
 
   <!-- Cart Slide-Over Drawer (Dark Checkout Design) -->
@@ -689,12 +695,23 @@
 
       <!-- Sticky Footer -->
       <div class="border-t border-white/10 px-4 py-3.5 bg-[#0f131b] space-y-2.5">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <input id="promoCodeInput" type="text" placeholder="PROMO / DISCOUNT CODE" autocomplete="off" class="flex-1 px-3 py-2 rounded-xl bg-[#141923] border border-white/15 text-xs font-semibold uppercase tracking-wide text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-400 transition" />
+            <button id="applyPromoBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-extrabold transition shrink-0">Apply</button>
+          </div>
+          <div id="promoFeedback" class="text-[11px] font-semibold hidden"></div>
+        </div>
         <div class="flex items-center justify-between text-xs text-zinc-400">
           <span>Original: <span id="cartOriginalTotal" class="line-through">Rs. 0</span> • Save <span id="cartSavingsTotal" class="text-emerald-400 font-bold">Rs. 0</span></span>
         </div>
+        <div id="cartPromoRow" class="hidden flex items-center justify-between text-xs text-emerald-400 font-bold">
+          <span>Promo (<span id="cartPromoLabel"></span> • 10% OFF) <button id="removePromoBtn" type="button" class="ml-1 text-zinc-400 hover:text-rose-400 underline text-[10px]">Remove</button></span>
+          <span id="cartPromoAmount">-Rs. 0</span>
+        </div>
         <div class="flex justify-between items-center text-base font-black text-white">
-          <span class="text-zinc-300 font-semibold text-sm">Subtotal</span>
-          <span id="cartFinalTotal" class="text-xl text-white">Rs. 0</span>
+          <span class="text-zinc-300 font-semibold text-sm">Total</span>
+          <span id="cartFinalTotal" class="text-xl text-amber-400">Rs. 0</span>
         </div>
 
         <a id="whatsappOrderBtn" href="https://wa.me/923249424670?text=Hi%20ELITE%20STREAMS%2C%20I%20want%20to%20buy%20a%20subscription." target="_blank" rel="noopener noreferrer" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-extrabold shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
@@ -1130,7 +1147,37 @@
           history.replaceState(null, '', '#' + page);
         }
       } catch (_) {}
-      renderAll();
+  
+    const _applyPromoBtn = document.getElementById('applyPromoBtn');
+    if (_applyPromoBtn) _applyPromoBtn.addEventListener('click', applyPromoCode);
+    const _removePromoBtn = document.getElementById('removePromoBtn');
+    if (_removePromoBtn) _removePromoBtn.addEventListener('click', removePromoCode);
+    const _promoInput = document.getElementById('promoCodeInput');
+    if (_promoInput) {
+      _promoInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); applyPromoCode(); }
+      });
+    }
+
+    const _waOrderBtn = document.getElementById('whatsappOrderBtn');
+    if (_waOrderBtn) {
+      _waOrderBtn.addEventListener('click', () => {
+        if (activePromoCode) {
+          // Delay clearing href until browser opens the WhatsApp URL with the discounted total
+          setTimeout(redeemActivePromoCode, 150);
+        }
+      });
+    }
+    const _copyOrderBtn2 = document.getElementById('copyOrderBtn');
+    if (_copyOrderBtn2) {
+      _copyOrderBtn2.addEventListener('click', () => {
+        if (activePromoCode) {
+          setTimeout(redeemActivePromoCode, 150);
+        }
+      });
+    }
+
+    renderAll();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1208,7 +1255,12 @@
       if (totalEl) totalEl.textContent = String(PRODUCTS.length);
 
       container.innerHTML = CATEGORIES.map(c => {
-        const items = PRODUCTS.filter(p => p.cat === c.id);
+        const items = PRODUCTS.filter(p => p.cat === c.id).sort((a, b) => {
+          if (c.id !== 'streaming') return 0;
+          const am = Array.isArray(a.variants) && a.variants.length > 1 ? 0 : 1;
+          const bm = Array.isArray(b.variants) && b.variants.length > 1 ? 0 : 1;
+          return am - bm;
+        });
         const pricedItems = items.map(x => x.price).filter(p => typeof p === 'number' && p > 0);
         const minPrice = pricedItems.length ? Math.min(...pricedItems) : 0;
         const previewLogos = items.slice(0, 4).map(p =>
@@ -1328,6 +1380,13 @@
           const av = getActiveVariant(a).v, bv = getActiveVariant(b).v;
           return discountPct(bv.orig, bv.price) - discountPct(av.orig, av.price);
         });
+        if (cat.id === 'streaming') {
+          items.sort((a, b) => {
+            const am = Array.isArray(a.variants) && a.variants.length > 1 ? 0 : 1;
+            const bm = Array.isArray(b.variants) && b.variants.length > 1 ? 0 : 1;
+            return am - bm;
+          });
+        }
         totalMatched += items.length;
 
         const cardsHtml = items.map(p => {
@@ -1387,15 +1446,12 @@
                   ${!p.variants ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-zinc-600 border border-stone-200">${v.label}</span>` : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">${p.variants.length} Plans</span>`}
                   ${tagBadge}
                 </div>
+                <div class="mt-1.5 flex items-center justify-center gap-2 text-[10.5px] font-bold text-slate-500">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700" title="Total orders">
+                    <span>🛒</span><span data-stat-orders="${p.id}">${getProductStat(p.id, 'orders')}</span>
+                  </span>
+                </div>
                 ${variantSelectorHtml}
-              </div>
-              <div class="mt-2 flex items-center justify-center gap-2 text-[10.5px] font-bold text-slate-500">
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200/80" title="Total views">
-                  <span>👁</span><span data-stat-views="${p.id}">${getProductStat(p.id, 'views')}</span>
-                </span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700" title="Total orders">
-                  <span>🛒</span><span data-stat-orders="${p.id}">${getProductStat(p.id, 'orders')}</span>
-                </span>
               </div>
               <div class="mt-2.5 pt-2.5 border-t border-stone-100">
                 ${isCustom
@@ -1555,13 +1611,205 @@
       return { count, total, origTotal, savings: origTotal - total, entries };
     }
 
+    const PROMO_DISCOUNT_RATE = 0.10;
+    const PROMO_CODES_10 = new Set([
+      'ES10-96R9', 'ES10-GKUJ', 'ES10-8HMT', 'ES10-GS9J', 'ES10-EUPW', 'ES10-XC6Z', 'ES10-8YQ3', 'ES10-HKUA',
+      'ES10-HNPF', 'ES10-YP7F', 'ES10-4ZD5', 'ES10-KJTS', 'ES10-BQXJ', 'ES10-ZCLS', 'ES10-5BWF', 'ES10-84W8',
+      'ES10-BHSK', 'ES10-ASMM', 'ES10-PATN', 'ES10-AY8L', 'ES10-8GG7', 'ES10-WB5S', 'ES10-R5SD', 'ES10-UAKH',
+      'ES10-6MM2', 'ES10-AQN2', 'ES10-9DWG', 'ES10-3M6M', 'ES10-NKQY', 'ES10-CC6S', 'ES10-W42M', 'ES10-VJQG',
+      'ES10-XQNM', 'ES10-GPDM', 'ES10-8WQY', 'ES10-Z7WB', 'ES10-8GMA', 'ES10-NCDC', 'ES10-Q3MZ', 'ES10-S2T9',
+      'ES10-QUTX', 'ES10-XBWA', 'ES10-8SGS', 'ES10-J2C8', 'ES10-G6GP', 'ES10-Q7B5', 'ES10-DT5J', 'ES10-K4RA',
+      'ES10-V9MF', 'ES10-DE4K', 'ES10-RLN9', 'ES10-LUQ5', 'ES10-4CML', 'ES10-57U8', 'ES10-J26D', 'ES10-WMGJ',
+      'ES10-Y3R7', 'ES10-HB3D', 'ES10-GNQG', 'ES10-EE5C', 'ES10-AE2A', 'ES10-TWNV', 'ES10-L3UG', 'ES10-DVL7',
+      'ES10-H2CM', 'ES10-N872', 'ES10-2FBG', 'ES10-NL4A', 'ES10-Z3T7', 'ES10-NL9T', 'ES10-MZDB', 'ES10-D5VR',
+      'ES10-W6D7', 'ES10-5WCY', 'ES10-G5EE', 'ES10-MJ2W', 'ES10-L46Y', 'ES10-9NDJ', 'ES10-RJ46', 'ES10-BHPK',
+      'ES10-K639', 'ES10-7PBK', 'ES10-93S9', 'ES10-CENR', 'ES10-UGB6', 'ES10-43NA', 'ES10-984Q', 'ES10-KDVX',
+      'ES10-UQRX', 'ES10-NXF9', 'ES10-5NY3', 'ES10-Z8MH', 'ES10-XV2C', 'ES10-WETT', 'ES10-BF5B', 'ES10-8D2A',
+      'ES10-FKF8', 'ES10-UVP6', 'ES10-XAPH', 'ES10-G39G', 'ES10-4NLY', 'ES10-LDKP', 'ES10-KJQL', 'ES10-EREK',
+      'ES10-64FE', 'ES10-KNYX', 'ES10-G9ET', 'ES10-35QL', 'ES10-BZKZ', 'ES10-E585', 'ES10-LCQ8', 'ES10-RQNV',
+      'ES10-EDVQ', 'ES10-Y5TB', 'ES10-TZK6', 'ES10-WRXE', 'ES10-7H8C', 'ES10-YFNB', 'ES10-ALU6', 'ES10-XQY2',
+      'ES10-FCUF', 'ES10-99X9', 'ES10-CGWN', 'ES10-K2CU', 'ES10-XQUW', 'ES10-39WX', 'ES10-PHSQ', 'ES10-HAPE',
+      'ES10-DGFB', 'ES10-HAEC', 'ES10-M3FQ', 'ES10-GKV4', 'ES10-QXN9', 'ES10-CQXP', 'ES10-KGUY', 'ES10-YQC9',
+      'ES10-VRZ5', 'ES10-ZZ6K', 'ES10-VDP7', 'ES10-ETZL', 'ES10-NF5D', 'ES10-RH7L', 'ES10-AR7U', 'ES10-QELK',
+      'ES10-R2Q5', 'ES10-RG75', 'ES10-LYPF', 'ES10-H2D3', 'ES10-TEAF', 'ES10-AV6C', 'ES10-Z7LP', 'ES10-TLN4',
+      'ES10-Q5ND', 'ES10-RHZF', 'ES10-6G4Z', 'ES10-4H63', 'ES10-FJDB', 'ES10-8VN9', 'ES10-KZHW', 'ES10-78J2',
+      'ES10-NM68', 'ES10-QB2Q', 'ES10-SDEG', 'ES10-RBQH', 'ES10-3WKT', 'ES10-RQUD', 'ES10-SMN5', 'ES10-AR6C',
+      'ES10-JES9', 'ES10-E598', 'ES10-R6MS', 'ES10-T6PC', 'ES10-XEGJ', 'ES10-GM67', 'ES10-LH72', 'ES10-WFEA',
+      'ES10-YBDQ', 'ES10-M9GC', 'ES10-UT6G', 'ES10-9K22', 'ES10-P54F', 'ES10-6DLW', 'ES10-XZD5', 'ES10-9T2B',
+      'ES10-79RV', 'ES10-L5PH', 'ES10-PB2X', 'ES10-XP4N', 'ES10-LB7C', 'ES10-7LZ4', 'ES10-GBV2', 'ES10-JTWC',
+      'ES10-9ED5', 'ES10-2MAD', 'ES10-S2MT', 'ES10-6XAC', 'ES10-ME5P', 'ES10-YFH3', 'ES10-AJY4', 'ES10-C5WP'
+    ]);
+    let activePromoCode = '';
+
+    function getPromoEligibleSubtotal(entries) {
+      if (!Array.isArray(entries)) return 0;
+      return entries.reduce((sum, item) => {
+        if (!item || !item.p || !item.v) return sum;
+        if (item.p.cat === 'deals') return sum;
+        if (typeof item.v.price !== 'number' || item.v.price <= 0) return sum;
+        return sum + item.v.price * item.qty;
+      }, 0);
+    }
+
+    function getPromoDiscount(entries) {
+      if (!activePromoCode || !PROMO_CODES_10.has(activePromoCode)) return 0;
+      const eligible = getPromoEligibleSubtotal(entries);
+      if (eligible <= 0) return 0;
+      return Math.round(eligible * PROMO_DISCOUNT_RATE);
+    }
+
+    function showPromoFeedback(msg, isError) {
+      const el = document.getElementById('promoFeedback');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.classList.remove('hidden', 'text-emerald-400', 'text-rose-400');
+      el.classList.add(isError ? 'text-rose-400' : 'text-emerald-400');
+      el.textContent = msg;
+    }
+
+    const USED_PROMOS_LOCAL_KEY = 'es_used_promos_v1';
+    function getLocalUsedPromos() {
+      try {
+        const raw = localStorage.getItem(USED_PROMOS_LOCAL_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch {
+        return new Set();
+      }
+    }
+    function markLocalPromoUsed(code) {
+      try {
+        const set = getLocalUsedPromos();
+        set.add(code);
+        localStorage.setItem(USED_PROMOS_LOCAL_KEY, JSON.stringify([...set]));
+      } catch {}
+    }
+
+    function redeemActivePromoCode() {
+      if (!activePromoCode) return;
+      const code = activePromoCode;
+      markLocalPromoUsed(code);
+      try {
+        const payload = JSON.stringify({ code });
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/promo/redeem', new Blob([payload], { type: 'application/json' }));
+        } else {
+          fetch('/api/promo/redeem', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload,
+            keepalive: true
+          }).catch(() => {});
+        }
+      } catch {}
+      activePromoCode = '';
+      const input = document.getElementById('promoCodeInput');
+      if (input) input.value = '';
+      showPromoFeedback(`Code ${code} used (one-time only). It cannot be used again.`, false);
+      renderCart();
+    }
+
+    async function applyPromoCode() {
+      const input = document.getElementById('promoCodeInput');
+      const btn = document.getElementById('applyPromoBtn');
+      if (!input) return;
+      const code = input.value.trim().toUpperCase();
+      if (!code) {
+        showPromoFeedback('Please enter a promo code.', true);
+        return;
+      }
+      if (!PROMO_CODES_10.has(code)) {
+        activePromoCode = '';
+        showPromoFeedback('Invalid promo code. Please check and try again.', true);
+        renderCart();
+        return;
+      }
+      if (getLocalUsedPromos().has(code)) {
+        activePromoCode = '';
+        showPromoFeedback('This promo code has already been used.', true);
+        renderCart();
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = '...'; }
+      try {
+        const res = await fetch('/api/promo/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.used) {
+            markLocalPromoUsed(code);
+            activePromoCode = '';
+            showPromoFeedback('This promo code has already been used.', true);
+            renderCart();
+            return;
+          }
+        }
+      } catch {} finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Apply'; }
+      }
+      const { entries: curEntries } = getCartStats();
+      const curEligible = getPromoEligibleSubtotal(curEntries);
+      if (curEntries.length > 0 && curEligible <= 0) {
+        activePromoCode = '';
+        showPromoFeedback('Promo codes do not apply to Deals & Bundles.', true);
+        renderCart();
+        return;
+      }
+      activePromoCode = code;
+      input.value = code;
+      const curHasDeals = curEntries.some(item => item.p && item.p.cat === 'deals');
+      showPromoFeedback(
+        curHasDeals
+          ? `Code ${code} applied! 10% OFF on non-deal items only.`
+          : `Promo code ${code} applied! 10% OFF (one-time use).`,
+        false
+      );
+      renderCart();
+    }
+
+    function removePromoCode() {
+      activePromoCode = '';
+      const input = document.getElementById('promoCodeInput');
+      if (input) input.value = '';
+      showPromoFeedback('', false);
+      renderCart();
+    }
+
     function renderCart() {
-      const { count, total, origTotal, savings, entries } = getCartStats();
+      const { count, total: subtotal, origTotal, savings: baseSavings, entries } = getCartStats();
+      const eligibleSubtotal = getPromoEligibleSubtotal(entries);
+      const hasDeals = entries.some(item => item.p && item.p.cat === 'deals');
+      const promoDiscount = getPromoDiscount(entries);
+      const total = Math.max(0, subtotal - promoDiscount);
+      const savings = baseSavings + promoDiscount;
       document.getElementById('cartCountBadge').textContent = String(count);
       document.getElementById('cartSubtitle').textContent = String(count);
       document.getElementById('cartOriginalTotal').textContent = fmt(origTotal);
       document.getElementById('cartSavingsTotal').textContent = fmt(savings);
       document.getElementById('cartFinalTotal').textContent = fmt(total);
+
+      const promoRow = document.getElementById('cartPromoRow');
+      const promoLabel = document.getElementById('cartPromoLabel');
+      const promoAmt = document.getElementById('cartPromoAmount');
+      if (promoRow && promoLabel && promoAmt) {
+        if (promoDiscount > 0 && activePromoCode) {
+          promoRow.classList.remove('hidden');
+          promoLabel.textContent = activePromoCode + (hasDeals ? ' • non-deals only' : '');
+          promoAmt.textContent = '-' + fmt(promoDiscount);
+        } else {
+          promoRow.classList.add('hidden');
+          if (activePromoCode && entries.length > 0 && eligibleSubtotal === 0 && hasDeals) {
+            showPromoFeedback('Promo codes are not valid on Deals & Bundles items.', true);
+          }
+        }
+      }
 
       const copyBtn = document.getElementById('copyOrderBtn');
       copyBtn.disabled = entries.length === 0;
@@ -1569,7 +1817,7 @@
       if (receiptBtn) receiptBtn.disabled = entries.length === 0;
 
       const defaultMsg = 'Hi ELITE STREAMS, I want to buy a subscription.';
-      const orderText = entries.length > 0 ? buildOrderSummaryText(entries, total, savings) : defaultMsg;
+      const orderText = entries.length > 0 ? buildOrderSummaryText(entries, total, savings, promoDiscount, activePromoCode) : defaultMsg;
       const waUrl = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(orderText);
 
       const waBtn = document.getElementById('whatsappOrderBtn');
@@ -1712,7 +1960,7 @@
       };
     }
 
-    function buildOrderSummaryText(entries, total, savings) {
+    function buildOrderSummaryText(entries, total, savings, promoDiscount = 0, promoCode = '') {
       const info = getCheckoutInfo();
       const lines = ['Hi ELITE STREAMS, I want to place this order:'];
       lines.push('');
@@ -1720,7 +1968,10 @@
         lines.push(`${i + 1}. ${p.name} (${v.label}${p.tag ? ', ' + p.tag : ''}) x${qty} — ${fmt(v.price * qty)}`);
       });
       lines.push('');
-      lines.push(`Subtotal: ${fmt(total)}`);
+      if (promoDiscount > 0 && promoCode) {
+        lines.push(`Promo Code: ${promoCode} (10% OFF: -${fmt(promoDiscount)})`);
+      }
+      lines.push(`Total: ${fmt(total)}`);
       if (savings > 0) lines.push(`You Saved: ${fmt(savings)}`);
       if (info.name) lines.push(`Name: ${info.name}`);
       if (info.contact) lines.push(`Delivery Contact: ${info.contact}`);
@@ -1733,7 +1984,6 @@
     function openQuickModal(id) {
       const p = PRODUCTS.find(x => x.id === id);
       if (!p) return;
-      if (typeof trackProductEvent === 'function') trackProductEvent(id, 'view', 1);
       const modal = document.getElementById('quickModal');
       const content = document.getElementById('quickModalContent');
 
